@@ -1,7 +1,7 @@
 <h1 align="center"> YakuToring</h1>
 
 <p align="center">
-  <strong>Monitoreo ecológico con IoT y estimación de oxígeno disuelto mediante deep learning</strong><br>
+  <strong>Monitoreo IoT, análisis físico y estimación de oxígeno disuelto mediante machine learning</strong><br>
   Manglares de Tumbes, Perú
 </p>
 
@@ -13,286 +13,103 @@
 <p align="center">
   <a href="#proyecto">Proyecto</a> ·
   <a href="#arquitectura">Arquitectura</a> ·
-  <a href="#modelo">Deep learning</a> ·
+  <a href="#modelo">Modelo de OD</a> ·
   <a href="#servicios">App y avisos</a> ·
   <a href="#estado">Avances</a> ·
   <a href="#ods">ODS</a> ·
   <a href="#equipo">Equipo</a>
 </p>
 
-**YakuToring** propone medir temperatura, pH y conductividad eléctrica del agua, junto con la presión atmosférica, estimar el oxígeno disuelto (OD) y facilitar el seguimiento de las condiciones del manglar. La evolución prevista incorpora almacenamiento en AWS, consulta desde una app y avisos por WhatsApp.
+**YakuToring** integra el monitoreo de temperatura, pH, conductividad y presión atmosférica con el análisis físico de oxígeno disuelto (OD) y su estimación mediante aprendizaje automático. El manglar de Tumbes motiva el desarrollo; el desempeño predictivo local se estudió en laboratorio.
 
-> **Estado (29/10/2026):** prototipo experimental en desarrollo. Ya se realizaron pruebas preliminares de comunicación LoRa entre dos placas Heltec V4 y de visualización en OLED; la integración completa de sensores, el despliegue de la boya, AWS, la app y los avisos por WhatsApp están pendientes.
+> **Estado (02/12/2026):** prototipo experimental. La plataforma dispone de registro, interfaz web y motor predictivo; el CatBoost v3 local se desarrolló por separado y su integración con la aplicación está pendiente. El panel de equilibrio físico está en revisión. No se ha demostrado precisión en manglar ni autonomía o protección certificadas.
 
 <p align="center">
-  <img src="recursos/imagenes/yakutoring2.gif" alt="Funcionamiento propuesto de YakuToring: boya, LoRa, Heltec receptor (ESP32) con modelo de deep learning, AWS, app y avisos" width="1000">
+  <img src="recursos/imagenes/yakutoring2.gif" alt="Animación conceptual histórica de YakuToring" width="1000">
 </p>
 
-*Animación conceptual con datos y avisos de ejemplo.*
+*Animación conceptual histórica; no representa necesariamente el despliegue vigente ni datos reales.*
 
 <a id="proyecto"></a>
 ## El proyecto
 
-### Contexto y problemática
+El oxígeno disuelto es relevante para la respiración de organismos acuáticos y el estudio de ecosistemas costeros como los manglares de Tumbes. YakuToring explora una alternativa de monitoreo que aprovecha cuatro sensores para obtener una estimación experimental del OD, sin sustituir automáticamente una sonda directa.
 
-El **Santuario Nacional Los Manglares de Tumbes** alberga especies de importancia ecológica y socioeconómica, como la **concha negra (*Anadara tuberculosa*)**. Las descargas antropogénicas, las alteraciones fisicoquímicas y las variaciones climáticas asociadas al fenómeno El Niño motivan el seguimiento de las condiciones del agua.
+### Objetivo general propuesto
 
-El **oxígeno disuelto** es un parámetro relevante para los organismos acuáticos. Su disminución puede generar condiciones de hipoxia y afectar al ecosistema. El proyecto parte de las dificultades de costo, mantenimiento y operación que presenta el monitoreo continuo con instrumentos especializados en ambientes salinos y con presencia de lodo.
+Desarrollar un prototipo de monitoreo multiparamétrico que estime oxígeno disuelto mediante aprendizaje automático con información física y analice cómo las condiciones medidas modifican el oxígeno de equilibrio, para apoyar el estudio de la oxigenación en manglares, con evaluación experimental en laboratorio.
 
-### Propuesta: un sensor virtual de OD
-
-Se propone estudiar la relación entre cuatro variables de entrada y el OD mediante una **red neuronal profunda para regresión supervisada**:
-
-| Variable | Función en el sistema |
+| Objetivo específico | Resultado |
 |---|---|
-| Temperatura | Medición del estado térmico del agua; entrada del modelo. |
-| pH | Medición de acidez o alcalinidad; entrada del modelo. |
-| Conductividad eléctrica | Medición relacionada con la concentración iónica; entrada del modelo. |
-| Presión atmosférica | Medición de la presión del aire; entrada del modelo. |
-| OD de referencia | Medición con un instrumento de referencia para construir y evaluar el conjunto experimental. |
-| OD estimado | Salida del modelo, expresada en mg/L. |
-
-El **sensor virtual** busca reducir la dependencia de la medición directa de OD durante el uso previsto. El instrumento de referencia sigue siendo necesario para entrenar y evaluar el modelo.
-
-### Objetivos
-
-**Objetivo general:** desarrollar un sistema IoT capaz de monitorear variables fisicoquímicas y estimar el OD mediante deep learning, como apoyo al seguimiento ambiental de los ecosistemas de manglar.
-
-| Objetivo específico | Resultado esperado |
-|---|---|
-| Caracterizar el agua mediante sensores IoT | Adquirir temperatura del agua, pH, conductividad y presión atmosférica con Heltec WiFi LoRa 32 y construir una base de datos experimental asociada al OD de referencia. |
-| Desarrollar el modelo predictivo | Estimar OD y analizar el error y la incertidumbre de las predicciones. |
-| Validar experimentalmente el sistema | Realizar pruebas en agua dulce, salada y condiciones similares a ambientes estuarinos; identificar límites y factores que afectan la estimación. |
-| Apoyar el monitoreo y la conservación | Generar información sobre tendencias y posibles condiciones de estrés ambiental para investigación y seguimiento ecológico. |
+| Adquirir variables | Temperatura del agua (°C), pH, EC (mS/cm) y presión atmosférica (hPa). |
+| Analizar condiciones físicas | Calcular OD de equilibrio y comparar escenarios explícitos. |
+| Estimar OD | Regresión supervisada CatBoost; evaluar frente a Hach. |
+| Comunicar resultados | Visualizar y exportar entradas, unidades, origen, versión y resultados. |
 
 <a id="arquitectura"></a>
 ## Arquitectura del sistema
 
-La arquitectura propuesta distingue la **boya**, la **estación en tierra** y los **servicios remotos**. El modelo se entrena en una computadora y se adapta para ejecutarlo en el **Heltec receptor (ESP32)**; AWS recibe las mediciones y el OD ya estimado.
-
 ```mermaid
 flowchart LR
-    subgraph B["BOYA EN EL MANGLAR"]
-        S("Sensores<br/>Temperatura · pH · Conductividad<br/>Presión atmosférica")
-        E("Heltec de la boya (ESP32)<br/>Adquirir y preparar datos")
-        T("LoRa integrado transmisor")
-        S --> E --> T
-    end
-    subgraph R["ESTACIÓN EN TIERRA"]
-        L("LoRa integrado receptor")
-        P("Heltec receptor (ESP32)<br/>Procesar datos y ejecutar modelo de deep learning")
-        O("OD estimado + mediciones<br/>Enviar por Wi-Fi")
-        L --> P --> O
-    end
-    subgraph C["SERVICIOS REMOTOS · PROPUESTA FUTURA"]
-        A("AWS<br/>Recibir y almacenar datos")
-        V("App YakuToring<br/>Mediciones · OD · Historial")
-        Q("Evaluar reglas de aviso")
-        W("Notificar por WhatsApp<br/>si corresponde")
-        A --> V
-        A --> Q --> W
-    end
-    T -- Enlace LoRa --> L
-    O -- Internet --> A
-    classDef boya fill:#E5F0FC,stroke:#376BC5,color:#223455;
-    classDef tierra fill:#FCECE5,stroke:#C8502A,color:#683B30;
-    classDef cloud fill:#EDECF9,stroke:#8172B1,color:#393157;
-    class S,E,T boya;
-    class L,P,O tierra;
-    class A,V,Q,W cloud;
-    style B fill:#F5F9FE,stroke:#B6CEE9,color:#223455
-    style R fill:#FFF8EF,stroke:#EAC6AD,color:#683B30
-    style C fill:#F7F5FC,stroke:#D0C7E7,color:#393157
-    linkStyle default stroke:#8794A8,stroke-width:1.5px;
+ S["DS18B20 · pH · EC/TDS · BME280"] --> T["Heltec V4 emisor"]
+ T -->|LoRa| R["Heltec V4 receptor"]
+ R -->|USB serial| P["PC / agente"]
+ P --> B["Backend y registro"]
+ B --> M["CatBoost: OD estimado"]
+ B --> F["Benson-Krause: OD de equilibrio"]
+ M --> A["Panel web e historial"]
+ F --> A
+ H["Hach: referencia de laboratorio"] --> E["Evaluación"]
+ M --> E
 ```
 
-Los bloques de procesamiento, estimación y envío de la estación corresponden al **mismo Heltec receptor (ESP32)**. Su capacidad para ejecutar el modelo deberá verificarse con la placa y la versión del modelo seleccionadas.
-
-Para el prototipo se están utilizando **dos placas Heltec WiFi LoRa 32 V4** (ESP32-S3 con LoRa integrado), configuradas para las pruebas en **915 MHz**. El enlace entre transmisor y receptor se ha probado; el alcance de campo y la integración de todos los sensores siguen en evaluación. El diagrama representa la arquitectura prevista, no un sistema desplegado. La asignación definitiva de pines debe verificarse para la V4 y no copiarse directamente del ESP32 DevKit anterior. Véase la [documentación del fabricante](https://heltec.org/project/wifi-lora-32-v4/).
-
-### Componentes y funciones
-
-| Componente | Ubicación o etapa | Función |
-|---|---|---|
-| Heltec de la boya (ESP32) | Boya | Adquirir y preparar las mediciones. |
-| Sensor DS18B20 | Boya | Medir temperatura del agua. |
-| Sensor de pH | Boya | Medir pH. |
-| Módulo TDS analógico | Boya | Proporcionar una lectura relacionada con sólidos disueltos; su calibración y correspondencia con conductividad eléctrica siguen pendientes de verificar. |
-| BME280 | Boya | Obtener presión atmosférica; integración y montaje definitivos pendientes. |
-| Radio LoRa integrado en las placas Heltec | Boya y estación | Transportar las mediciones entre ambos extremos. |
-| Heltec receptor (ESP32) | Estación en tierra | Procesar datos, ejecutar el modelo adaptado y enviar resultados por Wi-Fi. |
-| Boya experimental | Manglar / pruebas | Proporcionar soporte físico al sistema. |
-| Medidor de OD de referencia | Validación experimental | Obtener el valor de referencia para entrenar y evaluar. |
-| Computadora | Desarrollo | Preparar datos, entrenar, comparar y adaptar modelos. |
-| AWS y app YakuToring | Integración futura | Almacenar, consultar datos y gestionar avisos. |
+El ESP32 adquiere y transmite; la inferencia del software se ejecuta en computadora/backend. No se afirma que el CatBoost completo esté desplegado en el ESP32. El Hach se utiliza para obtener etiquetas y contrastar predicciones, no como entrada durante la inferencia.
 
 <a id="modelo"></a>
-## Deep learning y validación
+## Machine learning y evaluación
 
-**Entradas:** temperatura del agua, pH, conductividad eléctrica y presión atmosférica. **Variable objetivo:** OD de referencia disponible en el conjunto de datos. **Predicción:** OD estimado en mg/L.
+Se exploraron CNN y MLP en etapas previas; el modelo local actual es CatBoost con información física y adaptación de estructuras entrenadas en Florida. V3 combina un modelo local y cuatro reajustes de hojas; el artefacto fusionado tiene 2020 árboles. La interfaz pública recibe cuatro sensores, y la transformación interna genera siete características.
 
-### Conjunto de datos
+La evaluación local admite 18 de 49 filas manuscritas, con tres reservas por foto. Las cifras corresponden al desarrollo exploratorio comunicado en la guía del 01/12/2026:
 
-El equipo dispone de **más de 30 000 registros** con cinco atributos: **presión atmosférica, oxígeno disuelto, conductividad eléctrica, temperatura del agua y pH**. El pH es la variable registrada; el pHmetro es el instrumento que la mide.
+| Modelo | MAE | RMSE | Máximo observado |
+|---|---:|---:|---:|
+| Referencia física | 0,3943 | 0,6151 | 1,7009 |
+| CatBoost v3 | 0,3400 | 0,5543 | 1,7100 |
+| V3 calibrado | 0,3975 | 0,5602 | 1,5806 |
+| Random Forest anterior | 0,3508 | 0,5430 | 1,6736 |
 
-Cuatro atributos serán las entradas del modelo y el **oxígeno disuelto será la variable objetivo**, no una entrada para predecirse a sí mismo. Antes del entrenamiento se documentarán procedencia, unidades, valores faltantes, duplicados y rangos. La validación experimental permitirá evaluar la aplicación del modelo a las condiciones del manglar.
+Unidades: mg/L. V3 prioriza MAE y el calibrado menor error máximo observado; R² calibrado ≈ 0,019. Las observaciones no están demostradas como recipientes independientes; no se garantiza ese error para nuevas condiciones. Los artefactos originales v3 aún deben recuperarse para reproducir y desplegar sus resultados. No son las métricas del UPCH V1 de la aplicación.
 
-### Selección del modelo
+### OD de equilibrio y OD estimado
 
-El enfoque principal pasa a **deep learning (aprendizaje profundo)** mediante una red neuronal profunda para regresión. La disponibilidad de más de 30 000 registros motiva explorar relaciones no lineales entre las cuatro entradas y el OD. La arquitectura y los hiperparámetros se definirán durante la validación.
+Benson-Krause calcula una referencia de equilibrio con el aire, no la concentración real ni un máximo absoluto. Una comparación simulada a 35 g/kg y 1 atm da 6,7721 mg/L a 25 °C y 6,2366 mg/L a 30 °C (−7,91 %). La proxy EC-salinidad tiene supuestos no verificados localmente. Una menor solubilidad no demuestra pérdida real de OD, hipoxia ni diagnóstico ecológico.
 
-**La mayor precisión es un objetivo por validar**, no un resultado garantizado por la cantidad de registros. Se comparará la red con modelos de referencia bajo las mismas particiones y métricas. Deep learning es una rama de machine learning; el cambio consiste en adoptar redes neuronales profundas como enfoque principal.
-
-La selección tendrá en cuenta el desempeño y la viabilidad de ejecutar la red en el ESP32 de la placa Heltec receptora. Los ajustes se realizarán con entrenamiento y validación; los datos de prueba se reservarán para la evaluación final.
-
-### Flujo de entrenamiento y evaluación
-
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontSize": "12px"}, "flowchart": {"nodeSpacing": 15, "rankSpacing": 20, "padding": 8}}}%%
-flowchart LR
-    subgraph S1["DATOS DISPONIBLES Y VALIDACIÓN EXPERIMENTAL"]
-        A("Reunir temperatura, pH,<br/>conductividad y presión atmosférica")
-        B("Asociar OD de referencia<br/>a cada registro")
-        A --> B
-    end
-
-    subgraph S2["PREPARACIÓN DE DATOS"]
-        C("Revisar calidad<br/>y preparar variables")
-        D("Separar datos sin fuga:<br/>entrenamiento, validación y prueba")
-        C --> D
-    end
-
-    subgraph S3["ENTRENAMIENTO Y VALIDACIÓN"]
-        N("Definir red neuronal profunda<br/>para regresión")
-        E("Entrenar el modelo elegido<br/>para estimar OD")
-        F("Calcular error<br/>en validación")
-        G{"¿Cumple el criterio<br/>de error definido?"}
-        Q{"¿Quedan ajustes<br/>por explorar?"}
-        H("Ajustar parámetros<br/>del modelo elegido")
-        R("Revisar la arquitectura<br/>de la red neuronal")
-        N --> E --> F --> G
-        G -- No --> Q
-        Q -- Sí --> H --> E
-        Q -- No --> R --> E
-    end
-
-    subgraph S4["EVALUACIÓN Y USO"]
-        I("Calcular error final<br/>con la prueba reservada")
-        P{"¿Cumple el criterio<br/>de error de prueba?"}
-        J("Documentar error, limitaciones<br/>y condiciones de uso")
-        K(["Estimar OD · mg/L<br/>dentro de las condiciones evaluadas"])
-        L("Documentar error y limitaciones<br/>Modelo no aprobado para uso")
-        M("Volver al desarrollo<br/>y reservar una nueva prueba independiente")
-        I --> P
-        P -- Sí --> J --> K
-        P -- No --> L --> M
-    end
-
-    B --> C
-    D --> N
-    G -- Sí --> I
-    M -- Revisar datos y modelo --> C
-
-    classDef datos fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E,stroke-width:1.5px;
-    classDef preparacion fill:#EFF6FF,stroke:#3B82F6,color:#1E3A8A,stroke-width:1.5px;
-    classDef modelo fill:#EDE9FE,stroke:#8B5CF6,color:#5B21B6,stroke-width:1.5px;
-    classDef decision fill:#CCFBF1,stroke:#0D9488,color:#134E4A,stroke-width:1.5px;
-    classDef revision fill:#FFF7ED,stroke:#EA580C,color:#7C2D12,stroke-width:1.5px;
-    classDef resultado fill:#065F46,stroke:#34D399,color:#FFFFFF,stroke-width:2px;
-
-    class A,B datos;
-    class C,D preparacion;
-    class N,E,F modelo;
-    class G,Q,I,J,P decision;
-    class H,R,L,M revision;
-    class K resultado;
-
-    style S1 fill:#F0F9FF,stroke:#7DD3FC,color:#0C4A6E
-    style S2 fill:#F0FDFA,stroke:#99F6E4,color:#134E4A
-    style S3 fill:#F5F3FF,stroke:#C4B5FD,color:#5B21B6
-    style S4 fill:#F0FDF4,stroke:#BBF7D0,color:#14532D
-    linkStyle default stroke:#94A3B8,stroke-width:1.5px;
-```
-
-Las particiones respetarán el orden temporal o los grupos de muestreo cuando corresponda, evitando compartir registros relacionados entre entrenamiento y prueba. La normalización se ajustará únicamente con entrenamiento y se aplicará luego a validación, prueba y dispositivo.
-
-### Criterios de evaluación
-
-El **error de validación** orienta los ajustes y la selección del modelo. El **error de prueba** comprueba el desempeño final con datos reservados. Se reportarán **MAE** y **RMSE** en mg/L, junto con **R²**, para describir los resultados. La incertidumbre se analizará mediante un método que deberá definirse y validarse.
-
-Los criterios de aceptación se definirán antes de la evaluación final. **El error promedio y la incertidumbre no son equivalentes.** Si la prueba final no cumple y sus resultados se usan para orientar mejoras, se reservará una nueva prueba independiente.
-
-### Implementación del modelo en el Heltec receptor (ESP32)
-
-Después de evaluar el modelo, se preparará su implementación en el dispositivo. **El entrenamiento ocurre en la computadora; la estimación de nuevas mediciones ocurre en el Heltec receptor (ESP32).**
-
-```mermaid
-flowchart LR
-    subgraph PC["PREPARACIÓN EN COMPUTADORA"]
-        A("Modelo entrenado<br/>y evaluado")
-        B("Exportar y adaptar el modelo<br/>y la preparación de variables")
-        A --> B
-    end
-    subgraph ESP["INTEGRACIÓN EN ESP32 RECEPTOR"]
-        C("Cargar el modelo<br/>en el firmware")
-        D("Comprobar predicciones,<br/>memoria y tiempo de ejecución")
-        E{"¿Funciona dentro<br/>de los criterios definidos?"}
-        F("Revisar la implementación<br/>y repetir comprobaciones")
-        C --> D --> E
-        E -- No --> F --> C
-    end
-    subgraph USO["ESTIMACIÓN Y ENVÍO"]
-        G("Recibir temperatura, pH, conductividad<br/>y presión atmosférica por LoRa")
-        H("Preparar entradas<br/>y ejecutar el modelo")
-        I("Obtener OD estimado<br/>y enviar datos a AWS por Wi-Fi")
-        G --> H --> I
-    end
-    B --> C
-    E -- Sí --> G
-    classDef preparacion fill:#EDE9FE,stroke:#8B5CF6,color:#5B21B6;
-    classDef proceso fill:#EFF6FF,stroke:#3B82F6,color:#1E3A8A;
-    classDef decision fill:#CCFBF1,stroke:#0D9488,color:#134E4A;
-    classDef revision fill:#FFF7ED,stroke:#EA580C,color:#7C2D12;
-    class A,B preparacion;
-    class C,D,G,H,I proceso;
-    class E decision;
-    class F revision;
-    style PC fill:#F5F3FF,stroke:#C4B5FD,color:#5B21B6
-    style ESP fill:#F0F9FF,stroke:#7DD3FC,color:#0C4A6E
-    style USO fill:#F0FDFA,stroke:#99F6E4,color:#134E4A
-    linkStyle default stroke:#94A3B8,stroke-width:1.5px;
-```
-
-Se compararán las predicciones de la computadora y del ESP32 con las mismas entradas. Si la adaptación exige cambiar el modelo o sus variables, se volverá al proceso de entrenamiento y evaluación antes de habilitar su uso.
+**[Modelo, fundamento físico, resultados y sustentación](Proyecto/Modulo%20Software/Modelo_OD_y_sustentacion.md)**
 
 <a id="servicios"></a>
-## App, almacenamiento y avisos
+## Aplicación y servicios
 
-Esta etapa amplía el prototipo hacia la consulta remota. **Se plantea como trabajo futuro**, no como funcionalidad ya implementada.
-
-| Función propuesta | Comportamiento esperado |
-|---|---|
-| Almacenamiento en AWS | Guardar mediciones y estimaciones, asociadas a la boya y al momento de adquisición para construir el historial. |
-| App YakuToring | Mostrar temperatura del agua, pH, conductividad, presión atmosférica, OD estimado, gráficas e historial. |
-| Reglas de aviso | Detectar condiciones configuradas, como OD estimado persistentemente bajo o ausencia de datos de una boya. |
-| Notificaciones por WhatsApp | Comunicar un aviso al destinatario autorizado mediante una integración de mensajería. |
-
-El umbral ambiental de aviso se definirá por separado del criterio de aceptación del modelo. Los avisos deberán identificar el **OD como estimado**, evitar repeticiones innecesarias y facilitar la revisión de los datos. La configuración de la mensajería y sus pruebas forman parte de la integración pendiente.
+El código está en [YakuToring](https://github.com/Marco404-Dev/YakuToring). Contempla interfaz React, backend Node, inferencia Python, recepción serial/HTTPS, sesiones y registro SQLite, integración de WhatsApp y configuración de Render/Vercel. Su ejecución efectiva en producción y la entrega de avisos deben comprobarse; el almacenamiento temporal de Render exige respaldo de las capturas. La integración del panel de equilibrio se encuentra en [PR #3](https://github.com/Marco404-Dev/YakuToring/pull/3), aún en revisión.
 
 <a id="estado"></a>
-## Estado del proyecto
+## Avances y evidencias
 
-YakuToring se encuentra en desarrollo y validación experimental.
+| Bloque | Estado |
+|---|---|
+| Sensores y LoRa | Pruebas históricas de transmisión y recepción; repetir con montaje actual. |
+| Software y registro | Código existente, con verificaciones históricas. |
+| Modelo local v3 | Resultados exploratorios documentados; integración y reproducción pendientes. |
+| Equilibrio físico | Cálculo y panel en rama de desarrollo; revisión de integración pendiente. |
+| Boya y energía | Diseño mecánico disponible; estanqueidad, autonomía y carga solar requieren evidencia física. |
+| Manglar | Aplicación futura; precisión requiere referencia coincidente en campo. |
 
-- **Hardware probado de forma preliminar:** dos Heltec WiFi LoRa 32 V4, intercambio de datos por LoRa a 915 MHz y salida en pantalla OLED.
-- **Mediciones previstas:** temperatura (DS18B20), pH, módulo TDS y presión atmosférica (BME280). La calibración, el cableado final y la integración simultánea siguen pendientes.
-- **Plan de adquisición:** una sesión de sensores por hora con cinco lecturas, sujeto a ensayos de estabilidad y consumo.
-- **Energía actual para pruebas:** batería externa (*power bank*) de 5 V. Un panel solar USB de 5 W se evalúa como alternativa futura; no se ha validado la autonomía.
-- **Servicios aún no implementados:** AWS, app y notificaciones automáticas por WhatsApp. Tampoco se reporta un porcentaje de batería, porque ese sistema de medición no está implementado.
+- [Módulos del prototipo](Proyecto/readme.md).
+- [Plan de pruebas](Proyecto/Plan_de_pruebas.md) y [registro de evidencias](Proyecto/Registro_de_evidencias.md).
+- [Entregables académicos](Proyecto%20Integrador/Entregables/readme.md).
+- [Tablero del equipo](https://github.com/users/Marco404-Dev/projects/1).
 
-Los módulos se documentan en [Proyecto](Proyecto/readme.md). Las exigencias, tareas y avances del equipo se organizan en nuestro tablero de GitHub Projects:
-
-**[Consultar el tablero del proyecto →](https://github.com/users/Marco404-Dev/projects/1)**
+La viabilidad técnica y económica se evalúa con evidencias de integración, costo total y mantenimiento. No se declara certificación IP68, ahorro ni TRL alcanzado sin pruebas.
 
 <a id="ods"></a>
 ## Relación con los ODS
