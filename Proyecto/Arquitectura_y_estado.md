@@ -1,51 +1,27 @@
 # Arquitectura y estado de YakuToring
 
-**Equipo 09 · Actualizado: 29/10/2026 · Documento de trabajo**
-
-Este esquema resume el sistema **sin presentar las funciones futuras como terminadas**. El diseño conceptual previo se conserva en [Caja negra, esquema de funciones y matriz morfológica](../Proyecto%20Integrador/Talleres/CajaNegra_EsquemaFunciones_MatrizMorfologica.md).
-
-## Parte comprobada y parte propuesta
+**Equipo 09 · Actualización 02/12/2026**
 
 ```mermaid
 flowchart TD
-    S["Sensores en pruebas por separado"] -. "Integración pendiente" .-> TX["Heltec V4 · transmisora"]
-    TX -->|"LoRa 915 MHz · enlace básico probado"| RX["Heltec V4 · receptora"]
-    TX --- OLED["OLED · visualización básica probada"]
-    RX -. "Pendiente" .-> NET["Servicio de almacenamiento"]
-    NET -. "Pendiente" .-> APP["Aplicación e historial"]
-    NET -. "Pendiente" .-> W["Alertas WhatsApp"]
+ S["Temperatura del agua · pH · EC · presión atmosférica"] --> TX["Heltec V4 transmisora"]
+ TX -->|LoRa| RX["Heltec V4 receptora"]
+ RX -->|USB serial| PC["Computadora / agente"]
+ PC --> B["Backend y registro"]
+ B --> M["Motor predictivo CatBoost"]
+ B --> F["OD de equilibrio: panel en revisión"]
+ M --> APP["Interfaz web"]
+ F --> APP
+ H["Hach: referencia experimental"] --> V["Evaluación de error"]
+ M --> V
 ```
 
-**Lo comprobado hasta ahora:** comunicación inicial entre dos Heltec WiFi LoRa 32 V4, lectura/visualización en OLED y pruebas aisladas de sensores. No equivale a una prueba de funcionamiento permanente, alcance garantizado ni adquisición simultánea [1].
+El enlace LoRa y la recepción serial cuentan con verificaciones históricas; el montaje vigente requiere evidencia nueva. El software de registro e inferencia está en [YakuToring](https://github.com/Marco404-Dev/YakuToring). No se declara ejecución del modelo en el ESP32. Las configuraciones de nube no prueban disponibilidad actual.
 
-**En implementación:** lectura conjunta de temperatura, pH, señal del módulo TDS y presión; verificación de GPIO y compatibilidad con ESP32-S3; envío de un mensaje estructurado con identificación de la medición; descarte de valores no válidos.
+El panel físico está en [PR #3](https://github.com/Marco404-Dev/YakuToring/pull/3). Se calcula equilibrio con aire, no OD real. El modelo local v3 de 2020 árboles requiere recuperar sus artefactos para integrarlo; no confundir con UPCH V1. Ver [sustento experimental](Modulo%20Software/Modelo_OD_y_sustentacion.md).
 
-**Etapas futuras:** almacenamiento histórico con fecha/hora fiable, interfaz móvil/escritorio, predicción de OD operativa, alertas WhatsApp, panel solar y despliegue en boya. Se trata de objetivos, no de resultados actuales.
+## Límites de uso
 
-## Recorrido esperado de una medición
+Verificar pines, calibración, unidades y simultaneidad; no imputar lecturas inválidas. Mantener EC anotada, sin reconvertir desde TDS. Verificar compensación a 25 °C y supuestos de salinidad. La evaluación local no demuestra precisión de campo, autonomía ni estanqueidad.
 
-1. Alimentar los sensores y esperar su estabilización, con tiempos por determinar en las pruebas.
-2. Tomar **cinco lecturas por sesión**, según el plan de una sesión cada hora.
-3. Comprobar valores imposibles, fallas de lectura y variaciones anormales sin corregir artificialmente los datos.
-4. Consolidar o conservar las cinco lecturas con un criterio documentado, todavía por acordar.
-5. Enviar la información por LoRa y verificar recepción; el formato del paquete se definirá al estabilizar el firmware.
-6. Registrar las lecturas y calcular el OD **solo cuando** exista integración y validación del modelo correspondiente.
-
-## Límites y decisiones abiertas
-
-- **Heltec V4:** confirmar en su documentación oficial qué GPIO están expuestos y cuáles utiliza el propio equipo. Los pines del ESP32 DevKit anterior no son un mapa definitivo [1], [2].
-- **Calidad de datos:** un voltaje analógico no constituye por sí solo una medida calibrada de pH, conductividad o salinidad [3], [4].
-- **Conectividad:** LoRa no proporciona por sí solo subida a Internet. El receptor necesitará una vía adicional validada.
-- **Energía:** power bank de 5 V durante las pruebas; panel USB de 5 W y desconexión de sensores sujetos a ensayo.
-
-Las fichas se encuentran en [Sensores](Modulo%20Electronico/Sensores.md), el seguimiento del hardware en [Componentes](Componentes.md) y la ejecución de ensayos en [Plan de pruebas](Plan_de_pruebas.md).
-
-## Referencias (formato IEEE)
-
-[1] Heltec Automation, “WiFi LoRa 32,” *Documentación técnica del fabricante*. [En línea]. Disponible: https://docs.heltec.org/en/node/esp32/wifi_lora_32/index.html. [Accedido: 29-oct-2026].
-
-[2] Espressif Systems, “Analog to Digital Converter (ADC) — ESP32-S3,” *ESP-IDF Programming Guide*. [En línea]. Disponible: https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/adc/index.html. [Accedido: 29-oct-2026].
-
-[3] U.S. Geological Survey, “Chapter A6.4. Measurement of pH,” *Techniques and Methods*, libro 9, cap. A6.4, 2021, doi: 10.3133/tm9A6.4.
-
-[4] U.S. Geological Survey, “Chapter A6.3. Specific Conductance,” *Techniques and Methods*, libro 9, cap. A6.3, 2019, doi: 10.3133/tm9A6.3.
+El diseño conceptual original se conserva en el historial y en [caja negra y matriz morfológica](../Proyecto%20Integrador/Talleres/CajaNegra_EsquemaFunciones_MatrizMorfologica.md). Consultar [inventario](Componentes.md), [plan de pruebas](Plan_de_pruebas.md) y [evidencias](Registro_de_evidencias.md).
