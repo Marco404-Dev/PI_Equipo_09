@@ -16,3 +16,10 @@ Esta carpeta reúne los archivos de trabajo del prototipo del Equipo 09. La docu
 - [Plan de pruebas](Plan_de_pruebas.md): comprobaciones y datos mínimos por ensayo.
 - [Registro de evidencias](Registro_de_evidencias.md): observaciones reportadas y formato para adjuntar pruebas.
 - [Revisión de exigencias](Revision_de_exigencias.md): lista de asuntos que debe acordar el equipo.
+
+## Actualización de cierre (02/12/2026)
+
+- [Modelo OD y sustentación](Modulo%20Software/Modelo_OD_y_sustentacion.md): evidencia experimental, CatBoost v3, referencia física y límites.
+- [Verificación final y presupuesto](Verificacion_final_y_presupuesto.md): protocolos, criterios de cierre y registro de costos.
+- [Guion de sustentación](../Proyecto%20Integrador/Presentaciones%20de%20Proyecto/readme.md).
+- [Repositorio de implementación](https://github.com/Marco404-Dev/YakuToring).
