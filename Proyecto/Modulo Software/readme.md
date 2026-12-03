@@ -1,22 +1,16 @@
 # Módulo software
 
-## Estado actual
+La implementación se mantiene en el [repositorio YakuToring](https://github.com/Marco404-Dev/YakuToring). La documentación de sustento se encuentra en [Modelo de OD y sustentación](Modelo_OD_y_sustentacion.md).
 
-- Se han realizado pruebas preliminares de **transmisión y recepción LoRa** entre placas Heltec V4 a **915 MHz**.
-- Se ha probado la **visualización en la pantalla OLED**. El código unificado con todos los sensores aún está en desarrollo.
+## Arquitectura actual
 
-## Flujo previsto
+Sensores → Heltec emisor → LoRa → Heltec receptor → USB serial/agente → backend Node y registro → inferencia Python → interfaz React.
 
-1. Encender los sensores una vez por hora.
-2. Tomar cinco lecturas, comprobar valores inválidos y consolidar los datos.
-3. Transmitir las mediciones por LoRa a la placa receptora.
-4. Incorporar posteriormente almacenamiento, app y avisos por WhatsApp, una vez validados los pasos anteriores.
+- La plataforma tiene parser, registro, sesiones, selector de modelos y código de notificaciones; las verificaciones históricas se conservan en el repositorio de software.
+- CatBoost v3 local: resultados exploratorios documentados; faltan los artefactos originales para integrarlo. El modelo UPCH V1 de la aplicación es distinto.
+- [PR #3](https://github.com/Marco404-Dev/YakuToring/pull/3): panel físico de equilibrio, comparación, advertencias y exportación, en revisión.
+- Render/Vercel: configuración existente; comprobar ejecución efectiva. No se afirma despliegue de v3 ni alertas ecológicas validadas.
 
-## Pendientes
+## Verificación pendiente
 
-- Confirmar la configuración definitiva de pines, bibliotecas y formato de mensajes.
-- Integrar y probar simultáneamente sensores, OLED, LoRa y control de energía.
-- Definir registro de fecha/hora, tratamiento de cortes de comunicación y manejo de errores.
-- Desarrollar y validar backend, aplicación y notificaciones. AWS y Meta WhatsApp son integraciones **propuestas, no terminadas**.
-
-**Aún no se publica aquí una versión definitiva del firmware ni de la aplicación.**
+Pruebas completas y build, paridad v3, rangos de entrenamiento reales, calibración EC, integración física, origen de lecturas y registro de paquetes. Diferenciar medición, simulación y reproducción.
